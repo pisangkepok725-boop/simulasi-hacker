@@ -36,7 +36,7 @@ function esc(s){return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;");}
 function sleep(ms){return new Promise(function(r){setTimeout(r,ms);});}
 function rnd(a,b){return a+Math.floor(Math.random()*(b-a+1));}
 function pick(a){return a[rnd(0,a.length-1)];}
-function print(s,c){out.innerHTML+=(c?'<span class="'+c+'">':"")+esc(s)+(c?"</span>":"")+"\n";term.scrollTop=term.scrollHeight;}
+function print(s,c){if(sndOn)click();out.innerHTML+=(c?'<span class="'+c+'">':"")+esc(s)+(c?"</span>":"")+"\n";term.scrollTop=term.scrollHeight;}
 function setPs(){ps.innerHTML=(target?'<span class="r">'+esc(target)+"</span>":"anonim")+"@fiktif:~$&nbsp;";}
 async function say(lines,d,c){for(var i=0;i<lines.length;i++){print(lines[i],c);await sleep(d||150);}}
 async function bar(label,ms){
@@ -44,11 +44,11 @@ async function bar(label,ms){
   var steps=30;
   for(var i=0;i<=steps;i++){
     el.textContent=label+" ["+new Array(i+1).join("#")+new Array(steps-i+1).join(".")+"] "+Math.round(i/steps*100)+"%";
-    term.scrollTop=term.scrollHeight;await sleep(ms/steps);
+    term.scrollTop=term.scrollHeight;beep(300+i*22,.025,"square",.03);await sleep(ms/steps);
   }
 }
 function hex(n){var s="";for(var i=0;i<n;i++)s+=("0"+rnd(0,255).toString(16)).slice(-2)+" ";return s;}
-function flash(t,s){beep(880,.15);
+function flash(t,s){chime();
   var o=document.getElementById("ov");document.getElementById("ovt").textContent=t;document.getElementById("ovs").textContent=s||"";
   o.style.display="flex";setTimeout(function(){o.style.display="none";},2200);
 }
@@ -69,6 +69,7 @@ C.help=async function(){await say([
 "  alarm             sirine penyusup",
 "  ghost             pesan hantu",
 "  bom               hitung mundur ledakan fiktif",
+"  suara on|off      hidupkan/matikan suara",
 "  matrix            hidup/matikan hujan kode",
 "  color <hijau|merah|biru|ungu|kuning>",
 "  clear, whoami"],40);};
@@ -130,7 +131,26 @@ C.whoami=function(){print("anonim (cuma main-main)");};
 
 
 var AC=null;
-function beep(f,d){try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();var o=AC.createOscillator(),g=AC.createGain();o.type="square";o.frequency.value=f;g.gain.value=.05;o.connect(g);g.connect(AC.destination);o.start();o.stop(AC.currentTime+d);}catch(e){}}
+var sndOn=true,DR=null;
+function beep(f,d,t,v){if(!sndOn)return;try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();if(AC.state==="suspended")AC.resume();var o=AC.createOscillator(),g=AC.createGain();o.type=t||"square";o.frequency.value=f;g.gain.value=v||.05;o.connect(g);g.connect(AC.destination);o.start();o.stop(AC.currentTime+d);}catch(e){}}
+function click(){beep(rnd(900,1500),.015,"square",.02);}
+function chime(){[660,880,1320].forEach(function(f,i){setTimeout(function(){beep(f,.18,"triangle",.07);},i*130);});}
+function buzz(){beep(110,.35,"sawtooth",.07);}
+function drone(on){
+  try{
+    if(on&&sndOn&&!DR){
+      AC=AC||new (window.AudioContext||window.webkitAudioContext)();if(AC.state==="suspended")AC.resume();
+      var o=AC.createOscillator(),g=AC.createGain(),l=AC.createOscillator(),lg=AC.createGain();
+      o.type="sawtooth";o.frequency.value=55;g.gain.value=.022;l.frequency.value=3;lg.gain.value=8;
+      l.connect(lg);lg.connect(o.frequency);o.connect(g);g.connect(AC.destination);o.start();l.start();DR={o:o,l:l};
+    }else if(!on&&DR){DR.o.stop();DR.l.stop();DR=null;}
+  }catch(e){}
+}
+C.suara=function(a){
+  if(a[0]==="off"){sndOn=false;drone(false);print("Suara dimatikan.");}
+  else if(a[0]==="on"){sndOn=true;beep(800,.1);print("Suara dihidupkan.","g");}
+  else print("pemakaian: suara on | suara off");
+};
 function garble(s){return s.replace(/[A-Za-z]/g,function(c){return Math.random()<.3?pick(["#","%","@","§","0","1","?"]):c;});}
 function ovShow(t,s,col){var o=document.getElementById("ov");o.style.display="flex";o.style.background=col||"rgba(0,0,0,.88)";document.getElementById("ovt").textContent=t;document.getElementById("ovs").textContent=s||"";}
 function ovHide(){document.getElementById("ov").style.display="none";}
@@ -188,10 +208,11 @@ async function exec(raw){
   if(!line)return;
   hist.push(line);hi=hist.length;
   var a=line.split(/\s+/),c=a.shift().toLowerCase();
-  if(!Object.prototype.hasOwnProperty.call(C,c)){print(c+": perintah tidak dikenal. Ketik help","r");return;}
+  if(!Object.prototype.hasOwnProperty.call(C,c)){buzz();print(c+": perintah tidak dikenal. Ketik help","r");return;}
   await C[c](a);
 }
 inp.addEventListener("keydown",async function(e){
+  if(sndOn&&e.key.length===1)beep(rnd(700,1100),.02,"square",.03);
   if(mode==="typer"){
     e.preventDefault();
     if(e.key==="Escape"){mode="cmd";print("\nKeluar dari mode ketik-asal.","y");return;}
@@ -202,7 +223,7 @@ inp.addEventListener("keydown",async function(e){
     return;
   }
   if(busy){e.preventDefault();return;}
-  if(e.key==="Enter"){var v=inp.value;inp.value="";busy=true;try{await exec(v);}catch(x){print(String(x),"r");}busy=false;setPs();term.scrollTop=term.scrollHeight;inp.focus();}
+  if(e.key==="Enter"){var v=inp.value;inp.value="";busy=true;drone(true);try{await exec(v);}catch(x){buzz();print(String(x),"r");}drone(false);busy=false;setPs();term.scrollTop=term.scrollHeight;inp.focus();}
   else if(e.key==="ArrowUp"){if(hi>0)inp.value=hist[--hi];e.preventDefault();}
   else if(e.key==="ArrowDown"){inp.value=hi<hist.length-1?hist[++hi]:(hi=hist.length,"");e.preventDefault();}
   else if(e.key==="Tab"){e.preventDefault();var m=Object.keys(C).filter(function(k){return k.indexOf(inp.value)===0;});if(m.length===1)inp.value=m[0];}
@@ -223,7 +244,7 @@ setInterval(function(){
 },55);
 
 setPs();inp.focus();
-(async function(){busy=true;await say(["Memulai Simulasi Hacker v2.0 (MODE NGERI) ...","Semua fiktif. Aman. Tanpa internet. Tanpa risiko.","Ketik 'hack' untuk misi otomatis, atau 'help' untuk perintah.\n"],350,"g");busy=false;})();
+(async function(){busy=true;await say(["Memulai Simulasi Hacker v2.0 (MODE NGERI + SUARA) ...","Semua fiktif. Aman. Tanpa internet. Tanpa risiko.","Ketik 'hack' untuk misi otomatis, atau 'help' untuk perintah.\n"],350,"g");busy=false;})();
 </script>
 </body>
 </html>
