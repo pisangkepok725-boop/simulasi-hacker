@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Simulasi Hacker</title>
+<style>
+html,body{margin:0;height:100%;background:#000;overflow:hidden;font-family:Consolas,"DejaVu Sans Mono",monospace;font-size:15px}
+#rain{position:fixed;left:0;top:0;width:100%;height:100%;opacity:.35}
+#wrap{position:relative;height:100%;color:#00ff66;display:flex;flex-direction:column}
+#top{background:rgba(0,30,10,.85);padding:6px 12px;font-size:12px;border-bottom:1px solid #0a5;color:#7dffb0}
+#term{flex:1;overflow-y:auto;padding:10px;white-space:pre-wrap;word-wrap:break-word;background:rgba(0,0,0,.55);cursor:text}
+#line{display:flex}
+#in{flex:1;background:transparent;border:0;outline:0;color:inherit;font:inherit;caret-color:currentColor}
+.r{color:#ff4444}.y{color:#ffd54f}.c{color:#4dd0e1}.w{color:#fff}
+#ov{display:none;position:fixed;left:0;top:0;right:0;bottom:0;align-items:center;justify-content:center;flex-direction:column;background:rgba(0,0,0,.8);z-index:9;text-align:center}
+#ov b{font-size:clamp(28px,8vw,64px);animation:bl .5s infinite alternate}
+@keyframes bl{from{opacity:1}to{opacity:.3}}
+</style>
+</head>
+<body>
+<canvas id="rain"></canvas>
+<div id="wrap">
+<div id="top">SIMULASI HACKER &mdash; semua target, data, dan serangan di sini FIKTIF. Tidak ada yang benar-benar diretas. Ketik <b>help</b>.</div>
+<div id="term" onclick="inp.focus()"><div id="out"></div><div id="line"><span id="ps"></span><input id="in" autocomplete="off" spellcheck="false" autofocus></div></div>
+</div>
+<div id="ov"><b id="ovt"></b><div id="ovs" style="margin-top:12px;color:#aaa"></div></div>
+<script>
+var out=document.getElementById("out"),inp=document.getElementById("in"),ps=document.getElementById("ps"),term=document.getElementById("term"),wrap=document.getElementById("wrap");
+var busy=false,target="",mode="cmd",typerPos=0,hist=[],hi=0;
+function esc(s){return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;");}
+function sleep(ms){return new Promise(function(r){setTimeout(r,ms);});}
+function rnd(a,b){return a+Math.floor(Math.random()*(b-a+1));}
+function pick(a){return a[rnd(0,a.length-1)];}
+function print(s,c){out.innerHTML+=(c?'<span class="'+c+'">':"")+esc(s)+(c?"</span>":"")+"\n";term.scrollTop=term.scrollHeight;}
+function setPs(){ps.innerHTML=(target?'<span class="r">'+esc(target)+"</span>":"anonim")+"@fiktif:~$&nbsp;";}
+async function say(lines,d,c){for(var i=0;i<lines.length;i++){print(lines[i],c);await sleep(d||150);}}
+async function bar(label,ms){
+  var el=document.createElement("div");out.appendChild(el);
+  var steps=30;
+  for(var i=0;i<=steps;i++){
+    el.textContent=label+" ["+new Array(i+1).join("#")+new Array(steps-i+1).join(".")+"] "+Math.round(i/steps*100)+"%";
+    term.scrollTop=term.scrollHeight;await sleep(ms/steps);
+  }
+}
+function hex(n){var s="";for(var i=0;i<n;i++)s+=("0"+rnd(0,255).toString(16)).slice(-2)+" ";return s;}
+function flash(t,s){
+  var o=document.getElementById("ov");document.getElementById("ovt").textContent=t;document.getElementById("ovs").textContent=s||"";
+  o.style.display="flex";setTimeout(function(){o.style.display="none";},2200);
+}
+var NAMES=["SERVER-KANTIN-01","KOMPUTER-GURU-BK","WEBSITE-TOKO-KUCING","DATABASE-RESEP-IBU","ROUTER-WARUNG-BAKSO","SERVER-ALIEN-X9"];
+var C={};
+C.help=async function(){await say([
+"Perintah (semua pura-pura):",
+"  scan              cari target fiktif di jaringan",
+"  connect <nama>    sambung ke target",
+"  bypass            tembus firewall fiktif",
+"  crack             tebak password fiktif",
+"  decrypt           buka file terenkripsi fiktif",
+"  download          curi file (isinya lucu)",
+"  hack              jalankan semua langkah otomatis",
+"  typer             mode ketik-asal: tekan tombol apa saja, kode muncul (Esc keluar)",
+"  matrix            hidup/matikan hujan kode",
+"  color <hijau|merah|biru|ungu|kuning>",
+"  clear, whoami"],40);};
+C.scan=async function(){
+  print("Memindai jaringan fiktif ...","y");await bar("scan",1500);
+  var n=NAMES.slice().sort(function(){return Math.random()-.5;}).slice(0,4);
+  for(var i=0;i<n.length;i++){print("  "+n[i].padEnd(22)+"10.0."+rnd(0,9)+"."+rnd(2,250)+"  port "+pick(["22","80","443","8080","3306"])+" TERBUKA (fiktif)");await sleep(250);}
+  print("Ketik: connect <nama>, contoh: connect "+n[0],"c");
+};
+C.connect=async function(a){
+  var t=(a[0]||"").toUpperCase();
+  if(!t){print("pemakaian: connect <nama>, lihat nama dengan scan","r");return;}
+  print("Menyambung ke "+t+" ...","y");await sleep(600);
+  await say(["SYN ... ACK ...","handshake berhasil (fiktif)"],300);
+  target=t;print("Tersambung ke "+t+". Lanjut: bypass, crack, decrypt, download","g");
+};
+function chk(){if(!target){print("Belum tersambung. Pakai scan lalu connect <nama>.","r");return false;}return true;}
+C.bypass=async function(){
+  if(!chk())return;
+  await say(["Menganalisis firewall "+target+" ...","Mencari celah (fiktif) ..."],400,"y");
+  await bar("injeksi",1600);
+  print("FIREWALL DITEMBUS","g");
+};
+C.crack=async function(){
+  if(!chk())return;
+  var el=document.createElement("div");out.appendChild(el);
+  var w=["sayang123","admin","qwerty","nasigoreng","password1","bismillah","kucing2020","12345678","rahasia","ikanasin"];
+  for(var i=0;i<26;i++){el.textContent="mencoba: "+pick(w)+rnd(0,99);term.scrollTop=term.scrollHeight;await sleep(90);}
+  el.textContent="mencoba: ................";print("PASSWORD DITEMUKAN: "+pick(["nasigoreng123","kucing_ganteng","ikanasin99"])+" (fiktif)","g");
+};
+C.decrypt=async function(){
+  if(!chk())return;
+  for(var i=0;i<8;i++){print(hex(16),"c");await sleep(120);}
+  await bar("dekripsi",1400);
+  print("Pesan rahasia: \""+pick(["Besok jam 7 ada ulangan dadakan.","Resep rahasia: tambahkan sedikit cinta.","Hai, kamu hebat sudah sampai di sini!","Kucing sebenarnya yang menguasai dunia."])+"\"","w");
+};
+C.download=async function(){
+  if(!chk())return;
+  var f=pick([["rahasia_negara_kucing.txt","foto_alien_ngopi.jpg","daftar_belanja_ibu.pdf"],["resep_nasi_goreng.zip","password_wifi_tetangga.txt (bercanda)","video_kucing_joget.mp4"]]);
+  for(var i=0;i<f.length;i++){await bar("unduh "+f[i],1000);}
+  print("Selesai: "+f.length+" file (semuanya fiktif).","g");
+};
+C.hack=async function(){
+  target="";setPs();
+  await C.scan();await sleep(400);
+  var n=pick(NAMES);await C.connect([n]);await sleep(300);
+  await C.bypass();await C.crack();await C.decrypt();await C.download();
+  flash("ACCESS GRANTED","(ini hanya simulasi)");print("MISI SELESAI. Kamu hacker legendaris (di film).","g");
+};
+C.typer=function(){mode="typer";typerPos=0;print("Mode ketik-asal aktif. Tekan tombol apa saja! (Esc untuk keluar)","y");inp.value="";};
+C.matrix=function(){rainOn=!rainOn;print("Hujan kode: "+(rainOn?"hidup":"mati"));};
+C.color=function(a){
+  var m={hijau:"#00ff66",merah:"#ff4444",biru:"#4dc3ff",ungu:"#c77dff",kuning:"#ffd54f"};
+  if(!m[a[0]]){print("pemakaian: color hijau|merah|biru|ungu|kuning","r");return;}
+  wrap.style.color=m[a[0]];inkColor=m[a[0]];
+};
+C.clear=function(){out.innerHTML="";};
+C.whoami=function(){print("anonim (cuma main-main)");};
+
+var CODE='#include <stdio.h>\nint main(){ char *pw = decrypt(0x7f3a, key); if(auth(pw)){ send_payload(&shell); } for(int i=0;i<4096;i++){ buf[i]^=0xAA; mem_dump(buf+i); }\nSELECT * FROM fiktif_users WHERE id=0; // simulasi\nfunction bypass(fw){ while(!fw.open){ fw.probe(rand()); } return fw.grant("root"); }\nsudo ./exploit --target 10.0.0.1 --port 4444 --stealth\n[OK] tunnel established :: packets 4096 :: latency 12ms\n';
+async function exec(raw){
+  var line=raw.trim();
+  out.innerHTML+=ps.innerHTML+esc(raw)+"\n";
+  if(!line)return;
+  hist.push(line);hi=hist.length;
+  var a=line.split(/\s+/),c=a.shift().toLowerCase();
+  if(!Object.prototype.hasOwnProperty.call(C,c)){print(c+": perintah tidak dikenal. Ketik help","r");return;}
+  await C[c](a);
+}
+inp.addEventListener("keydown",async function(e){
+  if(mode==="typer"){
+    e.preventDefault();
+    if(e.key==="Escape"){mode="cmd";print("\nKeluar dari mode ketik-asal.","y");return;}
+    if(["Shift","Control","Alt","Meta"].indexOf(e.key)>=0)return;
+    var chunk=CODE.substr(typerPos,rnd(2,5));typerPos=(typerPos+chunk.length)%CODE.length;
+    out.innerHTML+=esc(chunk);term.scrollTop=term.scrollHeight;
+    if(Math.random()<.02)flash("ACCESS GRANTED","");
+    return;
+  }
+  if(busy){e.preventDefault();return;}
+  if(e.key==="Enter"){var v=inp.value;inp.value="";busy=true;try{await exec(v);}catch(x){print(String(x),"r");}busy=false;setPs();term.scrollTop=term.scrollHeight;inp.focus();}
+  else if(e.key==="ArrowUp"){if(hi>0)inp.value=hist[--hi];e.preventDefault();}
+  else if(e.key==="ArrowDown"){inp.value=hi<hist.length-1?hist[++hi]:(hi=hist.length,"");e.preventDefault();}
+  else if(e.key==="Tab"){e.preventDefault();var m=Object.keys(C).filter(function(k){return k.indexOf(inp.value)===0;});if(m.length===1)inp.value=m[0];}
+});
+
+/* hujan kode */
+var cv=document.getElementById("rain"),cx=cv.getContext("2d"),drops=[],rainOn=true,inkColor="#00ff66";
+function rs(){cv.width=innerWidth;cv.height=innerHeight;drops=[];for(var i=0;i<Math.floor(cv.width/16);i++)drops.push(rnd(0,40));}
+rs();window.onresize=rs;
+setInterval(function(){
+  if(!rainOn){cx.clearRect(0,0,cv.width,cv.height);return;}
+  cx.fillStyle="rgba(0,0,0,.12)";cx.fillRect(0,0,cv.width,cv.height);
+  cx.fillStyle=inkColor;cx.font="15px monospace";
+  for(var i=0;i<drops.length;i++){
+    cx.fillText(pick(["0","1","ｱ","ｲ","ｳ","ｴ","ｵ","ｶ","ｷ","ｸ","7","3","9"]),i*16,drops[i]*16);
+    if(drops[i]*16>cv.height&&Math.random()>.975)drops[i]=0;drops[i]++;
+  }
+},55);
+
+setPs();inp.focus();
+(async function(){busy=true;await say(["Memulai Simulasi Hacker v1.0 ...","Semua fiktif. Aman. Tanpa internet. Tanpa risiko.","Ketik 'hack' untuk misi otomatis, atau 'help' untuk perintah.\n"],350,"g");busy=false;})();
+</script>
+</body>
+</html>
