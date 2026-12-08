@@ -16,6 +16,9 @@ html,body{margin:0;height:100%;background:#000;overflow:hidden;font-family:Conso
 #ov{display:none;position:fixed;left:0;top:0;right:0;bottom:0;align-items:center;justify-content:center;flex-direction:column;background:rgba(0,0,0,.8);z-index:9;text-align:center}
 #ov b{font-size:clamp(28px,8vw,64px);animation:bl .5s infinite alternate}
 @keyframes bl{from{opacity:1}to{opacity:.3}}
+.shake{animation:sk .09s infinite}@keyframes sk{0%{transform:translate(3px,1px)}50%{transform:translate(-4px,-2px)}100%{transform:translate(1px,4px)}}
+#al{display:none;position:fixed;left:0;top:0;right:0;bottom:0;background:#f00;z-index:8;pointer-events:none;animation:bl2 .35s infinite alternate}
+@keyframes bl2{from{opacity:.0}to{opacity:.35}}
 </style>
 </head>
 <body>
@@ -24,6 +27,7 @@ html,body{margin:0;height:100%;background:#000;overflow:hidden;font-family:Conso
 <div id="top">SIMULASI HACKER &mdash; semua target, data, dan serangan di sini FIKTIF. Tidak ada yang benar-benar diretas. Ketik <b>help</b>.</div>
 <div id="term" onclick="inp.focus()"><div id="out"></div><div id="line"><span id="ps"></span><input id="in" autocomplete="off" spellcheck="false" autofocus></div></div>
 </div>
+<div id="al"></div>
 <div id="ov"><b id="ovt"></b><div id="ovs" style="margin-top:12px;color:#aaa"></div></div>
 <script>
 var out=document.getElementById("out"),inp=document.getElementById("in"),ps=document.getElementById("ps"),term=document.getElementById("term"),wrap=document.getElementById("wrap");
@@ -44,7 +48,7 @@ async function bar(label,ms){
   }
 }
 function hex(n){var s="";for(var i=0;i<n;i++)s+=("0"+rnd(0,255).toString(16)).slice(-2)+" ";return s;}
-function flash(t,s){
+function flash(t,s){beep(880,.15);
   var o=document.getElementById("ov");document.getElementById("ovt").textContent=t;document.getElementById("ovs").textContent=s||"";
   o.style.display="flex";setTimeout(function(){o.style.display="none";},2200);
 }
@@ -60,6 +64,11 @@ C.help=async function(){await say([
 "  download          curi file (isinya lucu)",
 "  hack              jalankan semua langkah otomatis",
 "  typer             mode ketik-asal: tekan tombol apa saja, kode muncul (Esc keluar)",
+"  virus             serangan virus + sistem terkunci (seram!)",
+"  trace             dilacak balik oleh musuh",
+"  alarm             sirine penyusup",
+"  ghost             pesan hantu",
+"  bom               hitung mundur ledakan fiktif",
 "  matrix            hidup/matikan hujan kode",
 "  color <hijau|merah|biru|ungu|kuning>",
 "  clear, whoami"],40);};
@@ -119,6 +128,59 @@ C.color=function(a){
 C.clear=function(){out.innerHTML="";};
 C.whoami=function(){print("anonim (cuma main-main)");};
 
+
+var AC=null;
+function beep(f,d){try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();var o=AC.createOscillator(),g=AC.createGain();o.type="square";o.frequency.value=f;g.gain.value=.05;o.connect(g);g.connect(AC.destination);o.start();o.stop(AC.currentTime+d);}catch(e){}}
+function garble(s){return s.replace(/[A-Za-z]/g,function(c){return Math.random()<.3?pick(["#","%","@","§","0","1","?"]):c;});}
+function ovShow(t,s,col){var o=document.getElementById("ov");o.style.display="flex";o.style.background=col||"rgba(0,0,0,.88)";document.getElementById("ovt").textContent=t;document.getElementById("ovs").textContent=s||"";}
+function ovHide(){document.getElementById("ov").style.display="none";}
+async function siren(ms){
+  var a=document.getElementById("al");a.style.display="block";
+  for(var t=0;t<ms;t+=350){beep(t%700?520:760,.3);await sleep(350);}
+  a.style.display="none";
+}
+async function typeLine(s,ms,c){
+  var sp=document.createElement("span");if(c)sp.className=c;out.appendChild(sp);
+  for(var i=0;i<s.length;i++){sp.textContent+=s[i];term.scrollTop=term.scrollHeight;await sleep(ms);}
+  out.appendChild(document.createTextNode("\n"));
+}
+var SKULL=["    ▄▄▄▄▄▄▄▄▄","  ██▀▀  ▀▀  ▀▀██","  ██  ██  ██  ██","  ▀██▄  ▀▀  ▄██▀","    ▀█▄▄▄▄▄█▀","     █▀█▀█▀█"];
+C.alarm=async function(){
+  print("!!! PERINGATAN: PENYUSUP TERDETEKSI (fiktif) !!!","r");
+  wrap.classList.add("shake");await siren(3500);wrap.classList.remove("shake");
+  print("Alarm dimatikan. Tenang, itu cuma simulasi.","g");
+};
+C.trace=async function(){
+  print("PELACAKAN BALIK DIMULAI ...","r");wrap.classList.add("shake");
+  await say(["Jalur sinyal: Klaten -> Singapura -> Frankfurt -> ???","Menembus proxy ke-"+rnd(3,9)+" ... GAGAL","Alamat IP pelacak: ███.███.███.███ (disamarkan)"],700,"y");
+  await bar("pelacakan",3000);
+  beep(300,.5);print("LOKASI DITEMUKAN: tepat di depan layar ini.","r");
+  await sleep(1200);wrap.classList.remove("shake");
+  print("...tenang, semua data tadi karangan. Tidak ada yang melacakmu.","g");
+};
+C.ghost=async function(){
+  var m=["halo...","aku tahu kamu sedang mengetik","jangan tutup jendela ini","lihat ke belakangmu...","hehe. bercanda. aku cuma skrip fiktif 👻"];
+  for(var i=0;i<m.length;i++){await typeLine(m[i],110,i<4?"r":"g");await sleep(900);}
+};
+C.bom=async function(){
+  print("PELEDAKAN FIKTIF DIAKTIFKAN","r");
+  for(var i=5;i>0;i--){ovShow(String(i),"detik menuju ledakan fiktif","rgba(80,0,0,.9)");beep(400+i*80,.2);await sleep(900);}
+  ovShow("💥 BOOM 💥","(tidak ada yang rusak)","rgba(255,255,255,.9)");wrap.classList.add("shake");beep(120,.7);
+  await sleep(1500);wrap.classList.remove("shake");ovHide();print("Ledakan selesai. Aman semua.","g");
+};
+C.virus=async function(){
+  var i;wrap.classList.add("shake");beep(200,.4);
+  for(i=0;i<SKULL.length;i++){print(SKULL[i],"r");await sleep(120);}
+  print("\nVIRUS FIKTIF DIPASANG","r");
+  var L=["Mengenkripsi dokumen ...","Mengacak foto ...","Menyalin password ...","Menyebar ke jaringan ...","Menguasai sistem ..."];
+  for(i=0;i<L.length;i++){print(garble(L[i]),"r");beep(150+i*60,.15);await sleep(450);}
+  for(i=0;i<10;i++){print(garble("DATA KORUP DATA KORUP DATA KORUP DATA KORUP DATA KORUP"),"r");await sleep(120);}
+  wrap.classList.remove("shake");
+  for(i=8;i>0;i--){ovShow("SISTEM TERKUNCI","bayar tebusan (fiktif) dalam "+i+" detik","rgba(60,0,0,.93)");beep(300,.12);await sleep(1000);}
+  ovShow("...BERCANDA 😄","Ini hanya simulasi. Semua aman.","rgba(0,40,10,.93)");beep(900,.2);
+  await sleep(2000);ovHide();print("Virus fiktif dihapus. Komputermu baik-baik saja.","g");
+};
+
 var CODE='#include <stdio.h>\nint main(){ char *pw = decrypt(0x7f3a, key); if(auth(pw)){ send_payload(&shell); } for(int i=0;i<4096;i++){ buf[i]^=0xAA; mem_dump(buf+i); }\nSELECT * FROM fiktif_users WHERE id=0; // simulasi\nfunction bypass(fw){ while(!fw.open){ fw.probe(rand()); } return fw.grant("root"); }\nsudo ./exploit --target 10.0.0.1 --port 4444 --stealth\n[OK] tunnel established :: packets 4096 :: latency 12ms\n';
 async function exec(raw){
   var line=raw.trim();
@@ -161,7 +223,7 @@ setInterval(function(){
 },55);
 
 setPs();inp.focus();
-(async function(){busy=true;await say(["Memulai Simulasi Hacker v1.0 ...","Semua fiktif. Aman. Tanpa internet. Tanpa risiko.","Ketik 'hack' untuk misi otomatis, atau 'help' untuk perintah.\n"],350,"g");busy=false;})();
+(async function(){busy=true;await say(["Memulai Simulasi Hacker v2.0 (MODE NGERI) ...","Semua fiktif. Aman. Tanpa internet. Tanpa risiko.","Ketik 'hack' untuk misi otomatis, atau 'help' untuk perintah.\n"],350,"g");busy=false;})();
 </script>
 </body>
 </html>
