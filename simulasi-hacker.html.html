@@ -24,7 +24,7 @@ html,body{margin:0;height:100%;background:#000;overflow:hidden;font-family:Conso
 <body>
 <canvas id="rain"></canvas>
 <div id="wrap">
-<div id="top">SIMULASI HACKER &mdash; semua target, data, dan serangan di sini FIKTIF. Tidak ada yang benar-benar diretas. Ketik <b>help</b>.</div>
+<div id="top"><button id="snd" onclick="sndBtn()" style="float:right;background:#0a5;color:#000;border:0;border-radius:4px;padding:3px 10px;cursor:pointer;font-weight:700">🔊 Tes suara</button>SIMULASI HACKER &mdash; semua target, data, dan serangan di sini FIKTIF. Tidak ada yang benar-benar diretas. Ketik <b>help</b>.</div>
 <div id="term" onclick="inp.focus()"><div id="out"></div><div id="line"><span id="ps"></span><input id="in" autocomplete="off" spellcheck="false" autofocus></div></div>
 </div>
 <div id="al"></div>
@@ -44,7 +44,7 @@ async function bar(label,ms){
   var steps=30;
   for(var i=0;i<=steps;i++){
     el.textContent=label+" ["+new Array(i+1).join("#")+new Array(steps-i+1).join(".")+"] "+Math.round(i/steps*100)+"%";
-    term.scrollTop=term.scrollHeight;beep(300+i*22,.025,"square",.03);await sleep(ms/steps);
+    term.scrollTop=term.scrollHeight;beep(300+i*22,.03,"square",.08);await sleep(ms/steps);
   }
 }
 function hex(n){var s="";for(var i=0;i<n;i++)s+=("0"+rnd(0,255).toString(16)).slice(-2)+" ";return s;}
@@ -132,21 +132,31 @@ C.whoami=function(){print("anonim (cuma main-main)");};
 
 var AC=null;
 var sndOn=true,DR=null;
-function beep(f,d,t,v){if(!sndOn)return;try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();if(AC.state==="suspended")AC.resume();var o=AC.createOscillator(),g=AC.createGain();o.type=t||"square";o.frequency.value=f;g.gain.value=v||.05;o.connect(g);g.connect(AC.destination);o.start();o.stop(AC.currentTime+d);}catch(e){}}
-function click(){beep(rnd(900,1500),.015,"square",.02);}
-function chime(){[660,880,1320].forEach(function(f,i){setTimeout(function(){beep(f,.18,"triangle",.07);},i*130);});}
-function buzz(){beep(110,.35,"sawtooth",.07);}
+function beep(f,d,t,v){if(!sndOn)return;try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();if(AC.state==="suspended")AC.resume();var o=AC.createOscillator(),g=AC.createGain();o.type=t||"square";o.frequency.value=f;g.gain.value=v||.15;o.connect(g);g.connect(AC.destination);o.start();o.stop(AC.currentTime+d);}catch(e){}}
+function click(){beep(rnd(900,1500),.02,"square",.08);}
+function chime(){[660,880,1320].forEach(function(f,i){setTimeout(function(){beep(f,.2,"triangle",.25);},i*130);});}
+function buzz(){beep(110,.4,"sawtooth",.25);}
 function drone(on){
   try{
     if(on&&sndOn&&!DR){
       AC=AC||new (window.AudioContext||window.webkitAudioContext)();if(AC.state==="suspended")AC.resume();
       var o=AC.createOscillator(),g=AC.createGain(),l=AC.createOscillator(),lg=AC.createGain();
-      o.type="sawtooth";o.frequency.value=55;g.gain.value=.022;l.frequency.value=3;lg.gain.value=8;
+      o.type="sawtooth";o.frequency.value=55;g.gain.value=.06;l.frequency.value=3;lg.gain.value=8;
       l.connect(lg);lg.connect(o.frequency);o.connect(g);g.connect(AC.destination);o.start();l.start();DR={o:o,l:l};
     }else if(!on&&DR){DR.o.stop();DR.l.stop();DR=null;}
   }catch(e){}
 }
+
+function unlock(){try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();if(AC.state==="suspended")AC.resume();}catch(e){}}
+function sndBtn(){
+  sndOn=true;unlock();
+  [440,660,880].forEach(function(f,i){setTimeout(function(){beep(f,.2,"triangle",.3);},i*180);});
+  print("Tes suara: kalau kamu mendengar bunyi 'tut-tut-tut', suara aktif. Kalau tidak, cek volume laptop dan ikon speaker di tab Chrome.","y");
+  inp.focus();
+}
+document.addEventListener("pointerdown",unlock);document.addEventListener("keydown",unlock);
 C.suara=function(a){
+  if(a[0]==='tes'){sndBtn();return;}
   if(a[0]==="off"){sndOn=false;drone(false);print("Suara dimatikan.");}
   else if(a[0]==="on"){sndOn=true;beep(800,.1);print("Suara dihidupkan.","g");}
   else print("pemakaian: suara on | suara off");
@@ -212,7 +222,7 @@ async function exec(raw){
   await C[c](a);
 }
 inp.addEventListener("keydown",async function(e){
-  if(sndOn&&e.key.length===1)beep(rnd(700,1100),.02,"square",.03);
+  if(sndOn&&e.key.length===1)beep(rnd(700,1100),.025,"square",.08);
   if(mode==="typer"){
     e.preventDefault();
     if(e.key==="Escape"){mode="cmd";print("\nKeluar dari mode ketik-asal.","y");return;}
@@ -244,7 +254,7 @@ setInterval(function(){
 },55);
 
 setPs();inp.focus();
-(async function(){busy=true;await say(["Memulai Simulasi Hacker v2.0 (MODE NGERI + SUARA) ...","Semua fiktif. Aman. Tanpa internet. Tanpa risiko.","Ketik 'hack' untuk misi otomatis, atau 'help' untuk perintah.\n"],350,"g");busy=false;})();
+(async function(){busy=true;await say(["Memulai Simulasi Hacker v2.0 (MODE NGERI + SUARA, tombol Tes suara di kanan atas) ...","Semua fiktif. Aman. Tanpa internet. Tanpa risiko.","Ketik 'hack' untuk misi otomatis, atau 'help' untuk perintah.\n"],350,"g");busy=false;})();
 </script>
 </body>
 </html>
